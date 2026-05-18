@@ -10,9 +10,11 @@ import {
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/theme';
 import { useAuthStore } from '@/stores/auth.store';
+import { useModemStore } from '@/stores/modem.store';
 import { ModemService } from '@/services/modem.service';
 import { useTranslation } from '@/i18n';
-import { BandSelectionModal, ThemedAlertHelper, getSelectedBandsDisplay, SettingsSection, SettingsItem, MonthlySettingsModal, SelectionModal, MeshGradientBackground, PageHeader, ThemedSwitch, BouncingDots, AnimatedScreen, SignalPointingModal } from '@/components';
+import { BandSelectionModal, ThemedAlertHelper, SettingsSection, SettingsItem, MonthlySettingsModal, SelectionModal, MeshGradientBackground, PageHeader, ThemedSwitch, BouncingDots, AnimatedScreen, SignalPointingModal } from '@/components';
+import { useSelectedBands } from '@/hooks/useSelectedBands';
 import { MaterialIcons } from '@expo/vector-icons';
 
 const NETWORK_MODES = [
@@ -27,6 +29,7 @@ export default function MobileNetworkSettingsScreen() {
     const { colors, typography } = useTheme();
     const { t } = useTranslation();
     const { credentials } = useAuthStore();
+    const { bandSettings, setBandSettings } = useModemStore();
     const router = useRouter();
 
     const [modemService, setModemService] = useState<ModemService | null>(null);
@@ -39,12 +42,11 @@ export default function MobileNetworkSettingsScreen() {
     const [isTogglingRoaming, setIsTogglingRoaming] = useState(false);
     const [isTogglingAutoNetwork, setIsTogglingAutoNetwork] = useState(false);
 
-    const [networkMode, setNetworkMode] = useState('00');
     const [showNetworkModeModal, setShowNetworkModeModal] = useState(false);
     const [isChangingNetwork, setIsChangingNetwork] = useState(false);
 
     const [showBandModal, setShowBandModal] = useState(false);
-    const [selectedBandsDisplay, setSelectedBandsDisplay] = useState<string[]>([]);
+    const selectedBandsDisplay = useSelectedBands();
 
     const [showMonthlyModal, setShowMonthlyModal] = useState(false);
     const [showSignalPointingModal, setShowSignalPointingModal] = useState(false);
@@ -66,11 +68,10 @@ export default function MobileNetworkSettingsScreen() {
 
     const loadSettings = async (service: ModemService) => {
         try {
-            const [mobileData, roaming, autoNetwork, netMode, bandSettings, mSettings] = await Promise.all([
+            const [mobileData, roaming, autoNetwork, bands, mSettings] = await Promise.all([
                 service.getMobileDataStatus(),
                 service.getDataRoamingStatus(),
                 service.getAutoNetworkStatus(),
-                service.getNetworkMode(),
                 service.getBandSettings(),
                 service.getMonthlyDataSettings(),
             ]);
@@ -78,10 +79,9 @@ export default function MobileNetworkSettingsScreen() {
             setMobileDataEnabled(mobileData.dataswitch);
             setDataRoamingEnabled(roaming);
             setAutoNetworkEnabled(autoNetwork);
-            setNetworkMode(netMode);
 
-            if (bandSettings?.lteBand) {
-                setSelectedBandsDisplay(getSelectedBandsDisplay(bandSettings.lteBand));
+            if (bands) {
+                setBandSettings(bands);
             }
 
             setMonthlySettings({
@@ -177,7 +177,9 @@ export default function MobileNetworkSettingsScreen() {
         setIsChangingNetwork(true);
         try {
             await modemService.setNetworkMode(mode);
-            setNetworkMode(mode);
+            if (bandSettings) {
+                setBandSettings({ ...bandSettings, networkMode: mode });
+            }
             ThemedAlertHelper.alert(t('common.success'), t('settings.networkModeChanged'));
         } catch (error) {
             ThemedAlertHelper.alert(t('common.error'), t('alerts.failedChangeNetwork'));
@@ -186,7 +188,7 @@ export default function MobileNetworkSettingsScreen() {
         }
     };
 
-    const currentNetworkModeLabel = NETWORK_MODES.find(m => m.value === networkMode)?.labelKey || 'settings.networkAuto';
+    const currentNetworkModeLabel = NETWORK_MODES.find(m => m.value === bandSettings?.networkMode)?.labelKey || 'settings.networkAuto';
 
     return (
         <AnimatedScreen noAnimation>
@@ -293,7 +295,7 @@ export default function MobileNetworkSettingsScreen() {
                             label: t(mode.labelKey),
                             value: mode.value
                         }))}
-                        selectedValue={networkMode}
+                        selectedValue={bandSettings?.networkMode ?? '00'}
                         onSelect={(val) => handleNetworkModeChange(val)}
                         onClose={() => setShowNetworkModeModal(false)}
                     />

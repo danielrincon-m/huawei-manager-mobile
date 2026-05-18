@@ -37,6 +37,7 @@ export interface SignalInfo {
   band: string;
   dlbandwidth: string;
   ulbandwidth: string;
+  wdlfreq: string;
 }
 
 export interface NetworkInfo {
@@ -144,6 +145,12 @@ export interface BandInfo {
   band: string;
   bandwidth: string;
   earfcn: string;
+}
+
+export interface BandSettings {
+  networkMode: string;
+  networkBand: string;
+  lteBand: string;
 }
 
 export interface ModemStatus {

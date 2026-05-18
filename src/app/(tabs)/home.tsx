@@ -12,7 +12,8 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@/theme';
-import { Card, ThemedAlertHelper, WebViewLogin, BandSelectionModal, getSelectedBandsDisplay, MonthlySettingsModal, DiagnosisResultModal, SpeedtestModal, MeshGradientBackground, AnimatedScreen, BouncingDots, ModernRefreshIndicator, CustomRefreshScrollView, SignalPointingModal } from '@/components';
+import { Card, ThemedAlertHelper, WebViewLogin, BandSelectionModal, MonthlySettingsModal, DiagnosisResultModal, SpeedtestModal, MeshGradientBackground, AnimatedScreen, BouncingDots, ModernRefreshIndicator, CustomRefreshScrollView, SignalPointingModal } from '@/components';
+import { useSelectedBands } from '@/hooks/useSelectedBands';
 import { QuickActionsCard, ConnectionStatusCard, NoDataWarningCard, SignalInfoCard, TrafficStatsCard, ConnectionStatusSkeleton, QuickActionsSkeleton, TrafficStatsSkeleton, homeStyles as styles } from '@/components/home';
 import { useAuthStore } from '@/stores/auth.store';
 import { useModemStore } from '@/stores/modem.store';
@@ -67,6 +68,7 @@ export default function HomeScreen() {
     setWanInfo,
     setMobileDataStatus,
     setMonthlySettings,
+    setBandSettings,
     loadFromCache,
   } = useModemStore();
 
@@ -79,7 +81,7 @@ export default function HomeScreen() {
   const [showReloginWebView, setShowReloginWebView] = useState(false);
   const [isBackgroundLogging, setIsBackgroundLogging] = useState(false);
   const [reloginAttempts, setReloginAttempts] = useState(0);
-  const [selectedBands, setSelectedBands] = useState<string[]>([]);
+  const selectedBands = useSelectedBands();
   const [showBandModal, setShowBandModal] = useState(false);
   const [showMonthlySettingsModal, setShowMonthlySettingsModal] = useState(false);
   const [isRunningDiagnosis, setIsRunningDiagnosis] = useState(false);
@@ -338,10 +340,7 @@ export default function HomeScreen() {
   const loadBands = async (service: ModemService) => {
     try {
       const bands = await service.getBandSettings();
-      if (bands && bands.lteBand) {
-        const bandNames = getSelectedBandsDisplay(bands.lteBand);
-        setSelectedBands(bandNames.length > 0 ? bandNames : [t('common.all')]);
-      }
+      if (bands) setBandSettings(bands);
     } catch (error) {
       console.error('Error loading bands:', error);
     }

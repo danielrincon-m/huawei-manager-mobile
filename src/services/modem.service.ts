@@ -6,7 +6,8 @@ import {
   TrafficStats,
   ModemStatus,
   WanInfo,
-  MobileDataStatus
+  MobileDataStatus,
+  BandSettings,
 } from '@/types';
 import { parseXMLValue } from '@/utils/helpers';
 
@@ -79,6 +80,7 @@ export class ModemService {
         band: parseXMLValue(response, 'band') || parseXMLValue(response, 'lte_bandinfo'),
         dlbandwidth: parseXMLValue(response, 'dlbandwidth') || lteBandwidth,
         ulbandwidth: parseXMLValue(response, 'ulbandwidth') || lteBandwidth,
+        wdlfreq: parseXMLValue(response, 'wdlfreq'),
       };
     } catch (error) {
       console.error('Error getting signal info:', error);
@@ -107,6 +109,7 @@ export class ModemService {
         band: parseXMLValue(response, 'band') || parseXMLValue(response, 'lte_bandinfo'),
         dlbandwidth: parseXMLValue(response, 'dlbandwidth') || lteBandwidth,
         ulbandwidth: parseXMLValue(response, 'ulbandwidth') || lteBandwidth,
+        wdlfreq: parseXMLValue(response, 'wdlfreq'),
       };
     } catch (error) {
       throw error;
@@ -395,11 +398,13 @@ export class ModemService {
 
   async setNetworkMode(mode: string): Promise<boolean> {
     try {
+      const current = await this.getBandSettings();
+
       const data = `<?xml version="1.0" encoding="UTF-8"?>
         <request>
           <NetworkMode>${mode}</NetworkMode>
-          <NetworkBand>3FFFFFFF</NetworkBand>
-          <LTEBand>7FFFFFFFFFFFFFFF</LTEBand>
+          <NetworkBand>${current.networkBand}</NetworkBand>
+          <LTEBand>${current.lteBand}</LTEBand>
         </request>`;
 
       await this.apiClient.post('/api/net/net-mode', data);
@@ -410,17 +415,19 @@ export class ModemService {
     }
   }
 
-  async getBandSettings(): Promise<{ networkBand: string; lteBand: string }> {
+  async getBandSettings(): Promise<BandSettings> {
     try {
       const response = await this.apiClient.get('/api/net/net-mode');
 
       return {
+        networkMode: parseXMLValue(response, 'NetworkMode') || '00',
         networkBand: parseXMLValue(response, 'NetworkBand') || '3FFFFFFF',
         lteBand: parseXMLValue(response, 'LTEBand') || '7FFFFFFFFFFFFFFF',
       };
     } catch (error) {
       console.error('Error getting band settings:', error);
       return {
+        networkMode: '00',
         networkBand: '3FFFFFFF',
         lteBand: '7FFFFFFFFFFFFFFF',
       };
