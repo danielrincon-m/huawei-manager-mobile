@@ -11,6 +11,9 @@ interface SpeedGaugeProps {
 export function SpeedGauge({ downloadSpeed, uploadSpeed }: SpeedGaugeProps) {
     const { colors, typography, spacing } = useTheme();
 
+    const downloadBps = downloadSpeed * 8;
+    const uploadBps = uploadSpeed * 8;
+
     const formatSpeed = (bps: number): { value: string; unit: string } => {
         if (bps === 0) return { value: '0.0', unit: 'bps' };
         const k = 1000;
@@ -20,8 +23,8 @@ export function SpeedGauge({ downloadSpeed, uploadSpeed }: SpeedGaugeProps) {
         return { value, unit: sizes[i] };
     };
 
-    const dlSpeed = formatSpeed(downloadSpeed);
-    const ulSpeed = formatSpeed(uploadSpeed);
+    const dlSpeed = formatSpeed(downloadBps);
+    const ulSpeed = formatSpeed(uploadBps);
 
     const size = 140;
     const strokeWidth = 10;
@@ -85,7 +88,6 @@ export function SpeedGauge({ downloadSpeed, uploadSpeed }: SpeedGaugeProps) {
         if (speedBps > 0) {
             if (speedUnit === 'Kbps' || speedUnit === 'bps') {
                 progressRatio = Math.min(speedBps / (1000 * 1000), 1);
-                progressRatio = Math.min(speedBps / (1000 * 1000), 1);
             } else if (speedUnit === 'Mbps') {
                 progressRatio = Math.min(speedBps / (100 * 1000 * 1000), 1);
             } else {
@@ -148,7 +150,7 @@ export function SpeedGauge({ downloadSpeed, uploadSpeed }: SpeedGaugeProps) {
         <View style={styles.container}>
             <View style={styles.gaugesRow}>
                 {renderGauge(
-                    downloadSpeed,
+                    downloadBps,
                     dlSpeed.value,
                     dlSpeed.unit,
                     downloadColors.primary,
@@ -157,7 +159,7 @@ export function SpeedGauge({ downloadSpeed, uploadSpeed }: SpeedGaugeProps) {
                     'dlGrad'
                 )}
                 {renderGauge(
-                    uploadSpeed,
+                    uploadBps,
                     ulSpeed.value,
                     ulSpeed.unit,
                     uploadColors.primary,
