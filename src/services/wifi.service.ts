@@ -13,59 +13,31 @@ export class WiFiService {
 
   async getConnectedDevices(): Promise<ConnectedDevice[]> {
     try {
-      const response = await this.apiClient.get('/api/wlan/host-list');
+      // /api/wlan/host-list only returns the requester on B311 firmware — must use HostInfo.
+      const [hostInfoResponse, blocked] = await Promise.all([
+        this.apiClient.get('/api/system/HostInfo'),
+        this.getBlockedDevices().catch(() => [] as { macAddress: string; hostName: string }[]),
+      ]);
 
-      const devices: ConnectedDevice[] = [];
-
-      if (typeof response === 'string') {
-        const hostsXML = response.match(/<Host>([\s\S]*?)<\/Host>/g);
-        if (hostsXML) {
-          hostsXML.forEach((hostXML) => {
-            const hostName = parseXMLValue(hostXML, 'HostName');
-            const actualName = parseXMLValue(hostXML, 'ActualName');
-            const displayName = actualName || hostName;
-
-            devices.push({
-              macAddress: parseXMLValue(hostXML, 'MacAddress'),
-              ipAddress: parseXMLValue(hostXML, 'IpAddress'),
-              hostName: displayName,
-              id: parseXMLValue(hostXML, 'ID'),
-              associatedTime: parseXMLValue(hostXML, 'AssociatedTime') || '0',
-              isBlock: parseXMLValue(hostXML, 'IsBlock') === '1',
-            });
-          });
-        }
-      }
-      try {
-        const hostInfoResponse = await this.apiClient.get('/api/system/HostInfo');
-        let hostInfoList: any[] = [];
-
-        if (typeof hostInfoResponse === 'string') {
-          hostInfoList = JSON.parse(hostInfoResponse);
-        } else if (Array.isArray(hostInfoResponse)) {
-          hostInfoList = hostInfoResponse;
-        }
-
-        if (Array.isArray(hostInfoList)) {
-          const timeMap = new Map<string, number>();
-          hostInfoList.forEach((host: any) => {
-            if (host.MACAddress && host.AssociatedTime) {
-              timeMap.set(host.MACAddress.toUpperCase(), host.AssociatedTime);
-            }
-          });
-
-          devices.forEach((device) => {
-            const time = timeMap.get(device.macAddress.toUpperCase());
-            if (time) {
-              device.associatedTime = String(time);
-            }
-          });
-        }
-      } catch (hostInfoError) {
-        // Ignore error, keep original AssociatedTime
+      let hostInfoList: any[] = [];
+      if (typeof hostInfoResponse === 'string') {
+        hostInfoList = JSON.parse(hostInfoResponse);
+      } else if (Array.isArray(hostInfoResponse)) {
+        hostInfoList = hostInfoResponse;
       }
 
-      return devices;
+      const blockedMacs = new Set(blocked.map(d => d.macAddress.toUpperCase()));
+
+      return hostInfoList
+        .filter((host: any) => host.Active === true)
+        .map((host: any) => ({
+          macAddress: host.MACAddress || '',
+          ipAddress: host.IPAddress || '',
+          hostName: host.ActualName || host.HostName || '',
+          id: host.ID || '',
+          associatedTime: host.AssociatedTime != null ? String(host.AssociatedTime) : '0',
+          isBlock: blockedMacs.has((host.MACAddress || '').toUpperCase()),
+        }));
     } catch (error) {
       console.error('Error getting connected devices:', error);
       throw error;
@@ -596,16 +568,11 @@ ${guestPassword ? `<WifiWpapsk>${guestPassword}</WifiWpapsk>` : ''}
       const blockedDevices: { macAddress: string; hostName: string }[] = [];
 
       for (let i = 0; i < 16; i++) {
-        const macTag = `WifiMacFilterMac${i}`;
-        const hostTag = `wifihostname${i}`;
-
-        const macMatch = response.match(new RegExp(`<${macTag}>([^<]*)</${macTag}>`));
-        const hostMatch = response.match(new RegExp(`<${hostTag}>([^<]*)</${hostTag}>`));
-
-        if (macMatch && macMatch[1] && macMatch[1].trim() !== '') {
+        const mac = parseXMLValue(response, `WifiMacFilterMac${i}`).trim();
+        if (mac) {
           blockedDevices.push({
-            macAddress: macMatch[1].trim(),
-            hostName: hostMatch ? hostMatch[1].trim() : '',
+            macAddress: mac,
+            hostName: parseXMLValue(response, `wifihostname${i}`).trim(),
           });
         }
       }
