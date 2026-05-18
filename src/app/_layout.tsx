@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Constants from 'expo-constants';
 import * as SplashScreen from 'expo-splash-screen';
 import { useAuthStore } from '@/stores/auth.store';
+import { useModemStore } from '@/stores/modem.store';
 import { useThemeStore } from '@/stores/theme.store';
 import { useTheme } from '@/theme';
 import { ThemedAlert, setAlertListener, ThemedAlertHelper, AnimatedSplashScreen } from '@/components';
@@ -71,6 +72,11 @@ export default function RootLayout() {
     const appStateRef = useRef<AppStateStatus>(AppState.currentState);
     const [isRestoringSession, setIsRestoringSession] = useState(false);
     const [authReady, setAuthReady] = useState(false);
+    const [minSplashElapsed, setMinSplashElapsed] = useState(false);
+    useEffect(() => {
+        const id = setTimeout(() => setMinSplashElapsed(true), 2000);
+        return () => clearTimeout(id);
+    }, []);
 
     const onLayoutRootView = useCallback(async () => {
         if (fontsLoaded) {
@@ -179,6 +185,7 @@ export default function RootLayout() {
             initializeLanguage();
             checkForUpdates();
             requestNotificationPermissions();
+            useModemStore.getState().loadFromCache();
             await loadCredentials();
             const credentials = useAuthStore.getState().credentials;
             if (credentials) {
@@ -341,7 +348,7 @@ export default function RootLayout() {
         }
     }, [isAuthenticated, segments]);
 
-    if (!fontsLoaded || !authReady) {
+    if (!fontsLoaded || !authReady || !minSplashElapsed) {
         return <AnimatedSplashScreen isLoading={true} />;
     }
 
