@@ -16,6 +16,8 @@ interface SignalInfoCardProps {
         rsrp?: string;
         rsrq?: string;
         sinr?: string;
+        rscp?: string;
+        ecio?: string;
         band?: string;
         cellId?: string;
     };
@@ -93,6 +95,18 @@ export function SignalInfoCard({ t, signalInfo, modemStatus }: SignalInfoCardPro
             value: signalInfo.sinr,
             unit: 'dB',
             quality: getSignalQuality(parseFloat(signalInfo.sinr), { excellent: 20, good: 13, fair: 6, poor: 0 }, false),
+        }] : []),
+        ...(signalInfo?.rscp ? [{
+            label: 'RSCP',
+            value: signalInfo.rscp,
+            unit: 'dBm',
+            quality: getSignalQuality(parseFloat(signalInfo.rscp), { excellent: -75, good: -85, fair: -95, poor: -105 }, true),
+        }] : []),
+        ...(signalInfo?.ecio ? [{
+            label: 'Ec/Io',
+            value: signalInfo.ecio,
+            unit: 'dB',
+            quality: getSignalQuality(parseFloat(signalInfo.ecio), { excellent: -6, good: -9, fair: -12, poor: -15 }, true),
         }] : []),
     ];
 
