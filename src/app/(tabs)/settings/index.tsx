@@ -32,7 +32,7 @@ export default function SettingsIndex() {
     const { debugEnabled, setDebugEnabled, apiLogs, sendDebugEmail, clearLogs, shareDebugLog } = useDebugStore();
 
     const handleOpenGitHub = () => {
-        Linking.openURL('https://github.com/alrescha79-cmd');
+        Linking.openURL('https://github.com/danielrincon-m');
     };
 
     const getThemeLabel = (mode: string) => {
@@ -157,14 +157,14 @@ export default function SettingsIndex() {
                         <SettingsItem
                             icon="person-outline"
                             title={t('settings.developer')}
-                            subtitle="github.com/alrescha79-cmd"
+                            subtitle="github.com/danielrincon-m"
                             onPress={handleOpenGitHub}
                         />
                         <SettingsItem
                             icon="bug-report"
                             title={t('settings.bugReport')}
                             subtitle={t('settings.bugReportHint')}
-                            onPress={() => Linking.openURL('https://github.com/alrescha79-cmd/huawei-manager-mobile/issues')}
+                            onPress={() => Linking.openURL('https://github.com/danielrincon-m/huawei-manager-mobile/issues')}
                             isLast
                         />
                     </SettingsSection>

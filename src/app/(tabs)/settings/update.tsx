@@ -15,7 +15,7 @@ import { useTranslation } from '@/i18n';
 import Constants from 'expo-constants';
 import { MeshGradientBackground, PageHeader, AnimatedScreen } from '@/components';
 
-const GITHUB_OWNER = 'alrescha79-cmd';
+const GITHUB_OWNER = 'danielrincon-m';
 const GITHUB_REPO = 'huawei-manager-mobile';
 
 interface ReleaseInfo {
