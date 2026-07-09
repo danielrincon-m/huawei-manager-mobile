@@ -497,6 +497,8 @@
     "allBands": "Semua Frekuensi",
     "tddOnly": "Hanya TDD",
     "fddOnly": "Hanya FDD",
+    "wcdmaOnly": "3G",
+    "unsupportedNetworkMode": "Mode jaringan saat ini tidak mendukung pemilihan band LTE atau 3G. Ubah mode jaringan untuk mengedit band.",
     "bandsFound": "{{count}} DITEMUKAN"
   },
   "webViewLogin": {

@@ -13,6 +13,7 @@ import {
     getConnectionStatusText,
     getNetworkTypeText,
     getLteBandInfo,
+    getWcdmaBandFromUarfcn,
 } from '@/utils/helpers';
 
 interface ConnectionStatusCardProps {
@@ -23,6 +24,7 @@ interface ConnectionStatusCardProps {
         band?: string;
         ulbandwidth?: string;
         dlbandwidth?: string;
+        wdlfreq?: string;
     };
     networkInfo?: {
         shortName?: string;
@@ -205,7 +207,7 @@ export function ConnectionStatusCard({
                         repeatSpacer={50}
                         marqueeDelay={1000}
                     >
-                        {getLteBandInfo(signalInfo?.band)}
+                        {getLteBandInfo(signalInfo?.band || getWcdmaBandFromUarfcn(signalInfo?.wdlfreq))}
                     </TextTicker>
                 </View>
 

@@ -8,7 +8,6 @@ import {
     DailyUsageCard,
     UsageCard,
     CompactUsageCard,
-    MonthlyComparisonCard,
 } from '@/components';
 import { formatDuration, DurationUnits } from '@/utils/helpers';
 
@@ -87,15 +86,7 @@ export function TrafficStatsCard({
             )}
 
             {usageCardStyle === 'compact' ? (
-                <>
-                    <CompactUsageCard stats={trafficStats} dataLimit={dataLimitBytes} />
-                    <MonthlyComparisonCard
-                        totalDownload={trafficStats.totalDownload}
-                        totalUpload={trafficStats.totalUpload}
-                        monthDownload={trafficStats.monthDownload}
-                        monthUpload={trafficStats.monthUpload}
-                    />
-                </>
+                <CompactUsageCard stats={trafficStats} dataLimit={dataLimitBytes} />
             ) : (
                 <>
                     <UsageCard
@@ -122,13 +113,6 @@ export function TrafficStatsCard({
                         download={trafficStats.totalDownload}
                         upload={trafficStats.totalUpload}
                         icon="timeline"
-                    />
-                    <MonthlyComparisonCard
-                        totalDownload={trafficStats.totalDownload}
-                        totalUpload={trafficStats.totalUpload}
-                        monthDownload={trafficStats.monthDownload}
-                        monthUpload={trafficStats.monthUpload}
-                        style={{ marginTop: spacing.md }}
                     />
                 </>
             )}

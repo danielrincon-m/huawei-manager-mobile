@@ -237,6 +237,30 @@ export const getRoamingStatusText = (code: string | undefined): string => {
   return roamingMap[code] || code;
 };
 
+// 3GPP TS 25.101 downlink UARFCN ranges. Band VI is a subset of Band V (Japan-only),
+// so we check it first to prefer the more specific band when applicable.
+const WCDMA_UARFCN_RANGES: { band: string; min: number; max: number }[] = [
+  { band: 'WCDMA1', min: 10562, max: 10838 },
+  { band: 'WCDMA2', min: 9662, max: 9938 },
+  { band: 'WCDMA3', min: 1162, max: 1513 },
+  { band: 'WCDMA4', min: 1537, max: 1738 },
+  { band: 'WCDMA6', min: 4387, max: 4413 },
+  { band: 'WCDMA5', min: 4357, max: 4458 },
+  { band: 'WCDMA7', min: 2237, max: 2563 },
+  { band: 'WCDMA8', min: 2937, max: 3088 },
+  { band: 'WCDMA9', min: 9237, max: 9387 },
+  { band: 'WCDMA19', min: 712, max: 763 },
+  { band: 'WCDMA20', min: 4512, max: 4638 },
+];
+
+export const getWcdmaBandFromUarfcn = (uarfcn: string | undefined): string => {
+  if (!uarfcn) return '';
+  const n = parseInt(uarfcn, 10);
+  if (isNaN(n)) return '';
+  const match = WCDMA_UARFCN_RANGES.find(r => n >= r.min && n <= r.max);
+  return match ? match.band : '';
+};
+
 export const getLteBandInfo = (band: string | undefined): string => {
   if (!band) return '-';
 
@@ -258,15 +282,43 @@ export const getLteBandInfo = (band: string | undefined): string => {
     // Band II (1900 MHz) - Americas
     'WCDMA_II': 'WCDMA B2 - 1900 MHz',
     'WCDMA2': 'WCDMA B2 - 1900 MHz',
+    'UMTS2': 'UMTS B2 - 1900 MHz',
+    // Band III (1800 MHz) - Europe, Asia
+    'WCDMA_III': 'WCDMA B3 - 1800 MHz',
+    'WCDMA3': 'WCDMA B3 - 1800 MHz',
+    'UMTS3': 'UMTS B3 - 1800 MHz',
     // Band IV (1700/2100 MHz AWS) - Americas
     'WCDMA_IV': 'WCDMA B4 - 1700/2100 MHz',
     'WCDMA4': 'WCDMA B4 - 1700/2100 MHz',
+    'UMTS4': 'UMTS B4 - 1700/2100 MHz',
     // Band V (850 MHz) - Americas, Asia
     'WCDMA_V': 'WCDMA B5 - 850 MHz',
     'WCDMA5': 'WCDMA B5 - 850 MHz',
+    'UMTS5': 'UMTS B5 - 850 MHz',
+    // Band VI (800 MHz) - Japan
+    'WCDMA_VI': 'WCDMA B6 - 800 MHz',
+    'WCDMA6': 'WCDMA B6 - 800 MHz',
+    'UMTS6': 'UMTS B6 - 800 MHz',
+    // Band VII (2600 MHz) - Europe
+    'WCDMA_VII': 'WCDMA B7 - 2600 MHz',
+    'WCDMA7': 'WCDMA B7 - 2600 MHz',
+    'UMTS7': 'UMTS B7 - 2600 MHz',
     // Band VIII (900 MHz) - Europe, Asia
     'WCDMA_VIII': 'WCDMA B8 - 900 MHz',
     'WCDMA8': 'WCDMA B8 - 900 MHz',
+    'UMTS8': 'UMTS B8 - 900 MHz',
+    // Band IX (1700 MHz) - Japan
+    'WCDMA_IX': 'WCDMA B9 - 1700 MHz',
+    'WCDMA9': 'WCDMA B9 - 1700 MHz',
+    'UMTS9': 'UMTS B9 - 1700 MHz',
+    // Band XIX (850 MHz) - Japan
+    'WCDMA_XIX': 'WCDMA B19 - 850 MHz',
+    'WCDMA19': 'WCDMA B19 - 850 MHz',
+    'UMTS19': 'UMTS B19 - 850 MHz',
+    // Band XX (800 MHz) - Europe
+    'WCDMA_XX': 'WCDMA B20 - 800 MHz',
+    'WCDMA20': 'WCDMA B20 - 800 MHz',
+    'UMTS20': 'UMTS B20 - 800 MHz',
 
     // ===== 4G LTE FDD Bands =====
     // Band 1 (2100 MHz) - Global
@@ -471,6 +523,14 @@ export const getLteBandInfo = (band: string | undefined): string => {
 
   const upperBand = band.toUpperCase();
   if (bandMap[upperBand]) return bandMap[upperBand];
+
+  const wcdmaMatch = band.match(/^(?:WCDMA|UMTS)[_\s]*B?(\d+)$/i);
+  if (wcdmaMatch) {
+    const bandNum = wcdmaMatch[1];
+    if (bandMap['WCDMA' + bandNum]) return bandMap['WCDMA' + bandNum];
+    if (bandMap['UMTS' + bandNum]) return bandMap['UMTS' + bandNum];
+    return `WCDMA B${bandNum}`;
+  }
 
   const lteMatch = band.match(/(?:LTE\s*)?B?(\d+)/i);
   if (lteMatch) {

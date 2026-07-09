@@ -400,6 +400,22 @@ export function SignalPointingModal({ visible, onClose }: SignalPointingModalPro
                                 {signalInfo?.pci || '-'}
                             </Text>
                         </View>
+                        {signalInfo?.rscp ? (
+                            <View style={styles.detailItem}>
+                                <Text style={[typography.caption1, { color: colors.textSecondary }]}>RSCP</Text>
+                                <Text style={[typography.headline, { color: colors.text }]}>
+                                    {formatSignalValue(signalInfo.rscp, 'dBm')}
+                                </Text>
+                            </View>
+                        ) : null}
+                        {signalInfo?.ecio ? (
+                            <View style={styles.detailItem}>
+                                <Text style={[typography.caption1, { color: colors.textSecondary }]}>Ec/Io</Text>
+                                <Text style={[typography.headline, { color: colors.text }]}>
+                                    {formatSignalValue(signalInfo.ecio, 'dB')}
+                                </Text>
+                            </View>
+                        ) : null}
                     </View>
                 </Card>
 

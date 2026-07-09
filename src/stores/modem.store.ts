@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ModemInfo, SignalInfo, NetworkInfo, TrafficStats, ModemStatus, WanInfo, MobileDataStatus } from '@/types';
+import { ModemInfo, SignalInfo, NetworkInfo, TrafficStats, ModemStatus, WanInfo, MobileDataStatus, BandSettings } from '@/types';
 import { saveModemDataCache, getModemDataCache, clearModemDataCache } from '@/utils/storage';
 
 const PREVIOUS_WAN_IP_KEY = 'previous_wan_ip';
@@ -23,6 +23,7 @@ interface ModemState {
   wanInfo: WanInfo | null;
   mobileDataStatus: MobileDataStatus | null;
   monthlySettings: MonthlySettings | null;
+  bandSettings: BandSettings | null;
   previousWanIp: string | null;
   isLoading: boolean;
   isUsingCache: boolean;
@@ -36,6 +37,7 @@ interface ModemState {
   setWanInfo: (info: WanInfo) => void;
   setMobileDataStatus: (status: MobileDataStatus) => void;
   setMonthlySettings: (settings: MonthlySettings | null) => void;
+  setBandSettings: (settings: BandSettings | null) => void;
   setPreviousWanIp: (ip: string | null) => void;
   loadPreviousWanIp: () => Promise<void>;
   setLoading: (isLoading: boolean) => void;
@@ -57,6 +59,7 @@ export const useModemStore = create<ModemState>((set, get) => ({
   wanInfo: null,
   mobileDataStatus: null,
   monthlySettings: null,
+  bandSettings: null,
   previousWanIp: null,
   isLoading: false,
   isUsingCache: false,
@@ -140,6 +143,8 @@ export const useModemStore = create<ModemState>((set, get) => ({
   },
 
   setMonthlySettings: (settings) => set({ monthlySettings: settings }),
+
+  setBandSettings: (settings) => set({ bandSettings: settings }),
 
   setPreviousWanIp: (ip) => {
     set({ previousWanIp: ip });

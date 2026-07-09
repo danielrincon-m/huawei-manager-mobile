@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useModemStore } from '@/stores/modem.store';
 import {
     View,
     Text,
@@ -7,52 +8,102 @@ import {
     StyleSheet,
     Modal,
     TextInput,
-    SafeAreaView,
     Keyboard,
     StatusBar,
     Platform,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { MaterialIcons, Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme';
 import { useTranslation } from '@/i18n';
 import { ThemedAlertHelper } from './ThemedAlert';
 import { ModemService } from '@/services/modem.service';
+import type { BandSettings } from '@/types';
 import { ModalMeshGradient } from './ModalMeshGradient';
 
-const LTE_BANDS = [
-    { bit: 0, name: 'B1', freq: '2100 MHz', region: 'Global', type: 'FDD' },
-    { bit: 1, name: 'B2', freq: '1900 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 2, name: 'B3', freq: '1800 MHz', region: 'Global', type: 'FDD' },
-    { bit: 3, name: 'B4', freq: '1700/2100 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 4, name: 'B5', freq: '850 MHz', region: 'Americas/Asia', type: 'FDD' },
-    { bit: 6, name: 'B7', freq: '2600 MHz', region: 'Global', type: 'FDD' },
-    { bit: 7, name: 'B8', freq: '900 MHz', region: 'Europe/Asia', type: 'FDD' },
-    { bit: 11, name: 'B12', freq: '700 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 12, name: 'B13', freq: '700 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 16, name: 'B17', freq: '700 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 17, name: 'B18', freq: '850 MHz', region: 'Japan', type: 'FDD' },
-    { bit: 18, name: 'B19', freq: '850 MHz', region: 'Japan', type: 'FDD' },
-    { bit: 19, name: 'B20', freq: '800 MHz', region: 'Europe', type: 'FDD' },
-    { bit: 20, name: 'B21', freq: '1500 MHz', region: 'Japan', type: 'FDD' },
-    { bit: 24, name: 'B25', freq: '1900 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 25, name: 'B26', freq: '850 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 27, name: 'B28', freq: '700 MHz', region: 'Asia Pacific', type: 'FDD' },
-    { bit: 28, name: 'B29', freq: '700 MHz SDL', region: 'Americas', type: 'FDD' },
-    { bit: 29, name: 'B30', freq: '2300 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 31, name: 'B32', freq: '1500 MHz SDL', region: 'Europe', type: 'FDD' },
-    { bit: 65, name: 'B66', freq: '1700/2100 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 70, name: 'B71', freq: '600 MHz', region: 'Americas', type: 'FDD' },
-    { bit: 33, name: 'B34', freq: '2010 MHz', region: 'China', type: 'TDD' },
-    { bit: 37, name: 'B38', freq: '2600 MHz', region: 'Global', type: 'TDD' },
-    { bit: 38, name: 'B39', freq: '1900 MHz', region: 'China', type: 'TDD' },
-    { bit: 39, name: 'B40', freq: '2300 MHz', region: 'Global', type: 'TDD' },
-    { bit: 40, name: 'B41', freq: '2500 MHz', region: 'Global', type: 'TDD' },
-    { bit: 41, name: 'B42', freq: '3500 MHz', region: 'Global', type: 'TDD' },
-    { bit: 42, name: 'B43', freq: '3700 MHz', region: 'Global', type: 'TDD' },
-    { bit: 45, name: 'B46', freq: '5200 MHz', region: 'Global', type: 'LAA' },
-    { bit: 47, name: 'B48', freq: '3600 MHz', region: 'Americas', type: 'CBRS' },
+type BandTech = 'LTE' | 'WCDMA';
+
+interface BandDef {
+    bit: number;
+    name: string;
+    freq: string;
+    region: string;
+    type: string;
+    tech: BandTech;
+}
+
+const LTE_BANDS: BandDef[] = [
+    { bit: 0, name: 'B1', freq: '2100 MHz', region: 'Global', type: 'FDD', tech: 'LTE' },
+    { bit: 1, name: 'B2', freq: '1900 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 2, name: 'B3', freq: '1800 MHz', region: 'Global', type: 'FDD', tech: 'LTE' },
+    { bit: 3, name: 'B4', freq: '1700/2100 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 4, name: 'B5', freq: '850 MHz', region: 'Americas/Asia', type: 'FDD', tech: 'LTE' },
+    { bit: 6, name: 'B7', freq: '2600 MHz', region: 'Global', type: 'FDD', tech: 'LTE' },
+    { bit: 7, name: 'B8', freq: '900 MHz', region: 'Europe/Asia', type: 'FDD', tech: 'LTE' },
+    { bit: 11, name: 'B12', freq: '700 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 12, name: 'B13', freq: '700 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 16, name: 'B17', freq: '700 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 17, name: 'B18', freq: '850 MHz', region: 'Japan', type: 'FDD', tech: 'LTE' },
+    { bit: 18, name: 'B19', freq: '850 MHz', region: 'Japan', type: 'FDD', tech: 'LTE' },
+    { bit: 19, name: 'B20', freq: '800 MHz', region: 'Europe', type: 'FDD', tech: 'LTE' },
+    { bit: 20, name: 'B21', freq: '1500 MHz', region: 'Japan', type: 'FDD', tech: 'LTE' },
+    { bit: 24, name: 'B25', freq: '1900 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 25, name: 'B26', freq: '850 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 27, name: 'B28', freq: '700 MHz', region: 'Asia Pacific', type: 'FDD', tech: 'LTE' },
+    { bit: 28, name: 'B29', freq: '700 MHz SDL', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 29, name: 'B30', freq: '2300 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 31, name: 'B32', freq: '1500 MHz SDL', region: 'Europe', type: 'FDD', tech: 'LTE' },
+    { bit: 65, name: 'B66', freq: '1700/2100 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 70, name: 'B71', freq: '600 MHz', region: 'Americas', type: 'FDD', tech: 'LTE' },
+    { bit: 33, name: 'B34', freq: '2010 MHz', region: 'China', type: 'TDD', tech: 'LTE' },
+    { bit: 37, name: 'B38', freq: '2600 MHz', region: 'Global', type: 'TDD', tech: 'LTE' },
+    { bit: 38, name: 'B39', freq: '1900 MHz', region: 'China', type: 'TDD', tech: 'LTE' },
+    { bit: 39, name: 'B40', freq: '2300 MHz', region: 'Global', type: 'TDD', tech: 'LTE' },
+    { bit: 40, name: 'B41', freq: '2500 MHz', region: 'Global', type: 'TDD', tech: 'LTE' },
+    { bit: 41, name: 'B42', freq: '3500 MHz', region: 'Global', type: 'TDD', tech: 'LTE' },
+    { bit: 42, name: 'B43', freq: '3700 MHz', region: 'Global', type: 'TDD', tech: 'LTE' },
+    { bit: 45, name: 'B46', freq: '5200 MHz', region: 'Global', type: 'LAA', tech: 'LTE' },
+    { bit: 47, name: 'B48', freq: '3600 MHz', region: 'Americas', type: 'CBRS', tech: 'LTE' },
 ];
+
+// NetworkBand bit positions from huawei-lte-api NetworkBandEnum.
+const WCDMA_BANDS: BandDef[] = [
+    { bit: 22, name: 'B1', freq: '2100 MHz', region: 'Global', type: 'WCDMA', tech: 'WCDMA' },
+    { bit: 23, name: 'B2', freq: '1900 MHz', region: 'Americas', type: 'WCDMA', tech: 'WCDMA' },
+    { bit: 26, name: 'B5', freq: '850 MHz', region: 'Americas/Asia', type: 'WCDMA', tech: 'WCDMA' },
+    { bit: 49, name: 'B8', freq: '900 MHz', region: 'Europe/Asia', type: 'WCDMA', tech: 'WCDMA' },
+];
+
+const ALL_BANDS: BandDef[] = [...LTE_BANDS, ...WCDMA_BANDS];
+
+type ApplicableTechs = { lte: boolean; wcdma: boolean };
+
+function getApplicableTechs(mode: string): ApplicableTechs {
+    if (mode === '00') return { lte: true, wcdma: true };
+    return {
+        lte: mode.includes('03'),
+        wcdma: mode.includes('02'),
+    };
+}
+
+function packBits(bits: number[]): string {
+    let v = 0n;
+    for (const b of bits) v |= 1n << BigInt(b);
+    return v.toString(16).toUpperCase();
+}
+
+function decodeBits(hex: string, bands: BandDef[]): number[] {
+    try {
+        const value = BigInt('0x' + hex);
+        const active: number[] = [];
+        for (const band of bands) {
+            if ((value >> BigInt(band.bit)) & 1n) active.push(band.bit);
+        }
+        return active;
+    } catch {
+        return [];
+    }
+}
 
 interface BandSelectionModalProps {
     visible: boolean;
@@ -70,13 +121,26 @@ export function BandSelectionModal({
     const { colors, typography, glassmorphism, isDark } = useTheme();
     const { t } = useTranslation();
 
-    const [selectedBandBits, setSelectedBandBits] = useState<number[]>([]);
-    const [initialBandBits, setInitialBandBits] = useState<number[]>([]);
+    const bandSettings = useModemStore(s => s.bandSettings);
+    const networkMode = bandSettings?.networkMode ?? '00';
+    const initialNetworkBandHex = bandSettings?.networkBand ?? '3FFFFFFF';
+    const initialLteBandHex = bandSettings?.lteBand ?? '7FFFFFFFFFFFFFFF';
+
+    const initialLteBits = useMemo(() => decodeBits(initialLteBandHex, LTE_BANDS), [initialLteBandHex]);
+    const initialWcdmaBits = useMemo(() => decodeBits(initialNetworkBandHex, WCDMA_BANDS), [initialNetworkBandHex]);
+
+    const [selectedLteBits, setSelectedLteBits] = useState<number[]>([]);
+    const [selectedWcdmaBits, setSelectedWcdmaBits] = useState<number[]>([]);
     const [isSaving, setIsSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [filterType, setFilterType] = useState<'ALL' | 'TDD' | 'FDD'>('ALL');
+    const [filterType, setFilterType] = useState<'ALL' | 'TDD' | 'FDD' | 'WCDMA'>('ALL');
 
-    const hasChanges = JSON.stringify([...selectedBandBits].sort()) !== JSON.stringify([...initialBandBits].sort());
+    const techs = getApplicableTechs(networkMode);
+
+    const sortedKey = (arr: number[]) => JSON.stringify([...arr].sort((a, b) => a - b));
+    const lteChanged = sortedKey(selectedLteBits) !== sortedKey(initialLteBits);
+    const wcdmaChanged = sortedKey(selectedWcdmaBits) !== sortedKey(initialWcdmaBits);
+    const hasChanges = lteChanged || wcdmaChanged;
 
     const handleClose = () => {
         if (hasChanges) {
@@ -94,56 +158,47 @@ export function BandSelectionModal({
     };
 
     useEffect(() => {
-        if (visible && modemService) {
-            loadBands();
-        }
-    }, [visible, modemService]);
+        if (!visible) return;
+        setSelectedLteBits(initialLteBits);
+        setSelectedWcdmaBits(initialWcdmaBits);
+        const applicable = getApplicableTechs(networkMode);
+        setFilterType(prev => {
+            if (prev === 'WCDMA' && !applicable.wcdma) return 'ALL';
+            if ((prev === 'TDD' || prev === 'FDD') && !applicable.lte) return 'ALL';
+            return prev;
+        });
+    }, [visible, initialLteBits, initialWcdmaBits, networkMode]);
 
-    const loadBands = async () => {
-        if (!modemService) return;
-        try {
-            const bands = await modemService.getBandSettings();
-            if (bands && bands.lteBand) {
-                const lteBandValue = BigInt('0x' + bands.lteBand);
-                const activeBits: number[] = [];
-                for (const band of LTE_BANDS) {
-                    if ((lteBandValue >> BigInt(band.bit)) & BigInt(1)) {
-                        activeBits.push(band.bit);
-                    }
-                }
-                setSelectedBandBits(activeBits);
-                setInitialBandBits(activeBits);
-            }
-        } catch (error) {
-            throw error;
+    const toggleBand = (band: BandDef) => {
+        if (band.tech === 'LTE') {
+            setSelectedLteBits(prev =>
+                prev.includes(band.bit) ? prev.filter(b => b !== band.bit) : [...prev, band.bit]
+            );
+        } else {
+            setSelectedWcdmaBits(prev =>
+                prev.includes(band.bit) ? prev.filter(b => b !== band.bit) : [...prev, band.bit]
+            );
         }
-    };
-
-    const toggleBand = (bit: number) => {
-        setSelectedBandBits(prev =>
-            prev.includes(bit) ? prev.filter(b => b !== bit) : [...prev, bit]
-        );
     };
 
     const handleSave = async () => {
         Keyboard.dismiss();
         if (!modemService || isSaving) return;
 
-        // Validate at least one band is selected
-        if (selectedBandBits.length === 0) {
+        const totalSelected =
+            (techs.lte ? selectedLteBits.length : 0) +
+            (techs.wcdma ? selectedWcdmaBits.length : 0);
+        if (totalSelected === 0) {
             ThemedAlertHelper.alert(t('common.error'), t('settings.selectAtLeastOneBand'));
             return;
         }
 
         setIsSaving(true);
         try {
-            let lteBandValue = BigInt(0);
-            for (const bit of selectedBandBits) {
-                lteBandValue |= (BigInt(1) << BigInt(bit));
-            }
-            const lteBandHex = lteBandValue.toString(16).toUpperCase();
+            const lteBandHex = techs.lte ? packBits(selectedLteBits) : initialLteBandHex;
+            const networkBandHex = techs.wcdma ? packBits(selectedWcdmaBits) : initialNetworkBandHex;
 
-            await modemService.setBandSettings('3FFFFFFF', lteBandHex);
+            await modemService.setBandSettings(networkBandHex, lteBandHex);
             ThemedAlertHelper.alert(t('common.success'), t('settings.bandSettingsSaved'));
             onClose();
             onSaved?.();
@@ -156,18 +211,33 @@ export function BandSelectionModal({
     };
 
     const handleSelectAll = () => {
-        const visibleBits = filteredBands.map(b => b.bit);
-        const allVisibleSelected = visibleBits.every(bit => selectedBandBits.includes(bit));
+        const visibleLteBits = filteredBands.filter(b => b.tech === 'LTE').map(b => b.bit);
+        const visibleWcdmaBits = filteredBands.filter(b => b.tech === 'WCDMA').map(b => b.bit);
 
-        if (allVisibleSelected) {
-            setSelectedBandBits(prev => prev.filter(bit => !visibleBits.includes(bit)));
-        } else {
-            const newSelected = new Set([...selectedBandBits, ...visibleBits]);
-            setSelectedBandBits(Array.from(newSelected));
-        }
+        const allSelected =
+            visibleLteBits.every(bit => selectedLteBits.includes(bit)) &&
+            visibleWcdmaBits.every(bit => selectedWcdmaBits.includes(bit));
+
+        const apply = (visible: number[], setter: typeof setSelectedLteBits) => {
+            if (visible.length === 0) return;
+            setter(prev => allSelected
+                ? prev.filter(bit => !visible.includes(bit))
+                : Array.from(new Set([...prev, ...visible]))
+            );
+        };
+
+        apply(visibleLteBits, setSelectedLteBits);
+        apply(visibleWcdmaBits, setSelectedWcdmaBits);
     };
 
-    const filteredBands = LTE_BANDS.filter(band => {
+    const candidateBands: BandDef[] = (() => {
+        if (techs.lte && techs.wcdma) return ALL_BANDS;
+        if (techs.lte) return LTE_BANDS;
+        if (techs.wcdma) return WCDMA_BANDS;
+        return [];
+    })();
+
+    const filteredBands = candidateBands.filter(band => {
         const matchesSearch =
             band.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
             band.freq.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -175,13 +245,20 @@ export function BandSelectionModal({
 
         let matchesType = true;
         if (filterType === 'TDD') {
-            matchesType = (band.type === 'TDD' || band.type === 'LAA' || band.type === 'CBRS');
+            matchesType = band.tech === 'LTE' && (band.type === 'TDD' || band.type === 'LAA' || band.type === 'CBRS');
         } else if (filterType === 'FDD') {
-            matchesType = (band.type === 'FDD' || band.type === 'SDL');
+            matchesType = band.tech === 'LTE' && (band.type === 'FDD' || band.type === 'SDL');
+        } else if (filterType === 'WCDMA') {
+            matchesType = band.tech === 'WCDMA';
         }
 
         return matchesSearch && matchesType;
     });
+
+    const isBandSelected = (band: BandDef) =>
+        band.tech === 'LTE' ? selectedLteBits.includes(band.bit) : selectedWcdmaBits.includes(band.bit);
+
+    const totalSelectedCount = selectedLteBits.length + selectedWcdmaBits.length;
 
     return (
         <Modal
@@ -204,7 +281,7 @@ export function BandSelectionModal({
                 <View style={[styles.header, { paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 16 : 16 }]}>
                     <View>
                         <Text style={[styles.title, { color: colors.text }]}>{t('settings.lteBandSelection') || 'Select Bands'}</Text>
-                        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('settings.selectedCount', { count: selectedBandBits.length })}</Text>
+                        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('settings.selectedCount', { count: totalSelectedCount })}</Text>
                     </View>
                     <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
                         <Ionicons name="close-circle" size={32} color={colors.primary} />
@@ -226,84 +303,105 @@ export function BandSelectionModal({
                 </View>
 
                 {/* Filter Chips */}
-                <View style={styles.filterContainer}>
-                    <TouchableOpacity
-                        style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'ALL' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                        onPress={() => setFilterType('ALL')}
-                    >
-                        <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'ALL' && { color: '#FFF' }]}>{t('settings.allBands')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'TDD' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                        onPress={() => setFilterType('TDD')}
-                    >
-                        <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'TDD' && { color: '#FFF' }]}>{t('settings.tddOnly')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'FDD' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                        onPress={() => setFilterType('FDD')}
-                    >
-                        <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'FDD' && { color: '#FFF' }]}>{t('settings.fddOnly')}</Text>
-                    </TouchableOpacity>
-                </View>
+                {techs.lte && (
+                    <View style={styles.filterContainer}>
+                        <TouchableOpacity
+                            style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'ALL' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                            onPress={() => setFilterType('ALL')}
+                        >
+                            <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'ALL' && { color: '#FFF' }]}>{t('settings.allBands')}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'TDD' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                            onPress={() => setFilterType('TDD')}
+                        >
+                            <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'TDD' && { color: '#FFF' }]}>{t('settings.tddOnly')}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'FDD' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                            onPress={() => setFilterType('FDD')}
+                        >
+                            <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'FDD' && { color: '#FFF' }]}>{t('settings.fddOnly')}</Text>
+                        </TouchableOpacity>
+                        {techs.wcdma && (
+                            <TouchableOpacity
+                                style={[styles.filterChip, { borderColor: colors.border, backgroundColor: colors.card }, filterType === 'WCDMA' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                                onPress={() => setFilterType('WCDMA')}
+                            >
+                                <Text style={[styles.filterText, { color: colors.textSecondary }, filterType === 'WCDMA' && { color: '#FFF' }]}>{t('settings.wcdmaOnly')}</Text>
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                )}
 
                 {/* Count & Select All */}
-                <View style={styles.listHeader}>
-                    <Text style={[styles.countText, { color: colors.textSecondary }]}>{t('settings.bandsFound', { count: filteredBands.length })}</Text>
-                    <TouchableOpacity onPress={handleSelectAll}>
-                        <Text style={[styles.selectAllText, { color: colors.primary }]}>
-                            {filteredBands.every(b => selectedBandBits.includes(b.bit)) && filteredBands.length > 0 ? t('settings.deselectAll') : t('settings.selectAll')}
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                {(techs.lte || techs.wcdma) && (
+                    <View style={styles.listHeader}>
+                        <Text style={[styles.countText, { color: colors.textSecondary }]}>{t('settings.bandsFound', { count: filteredBands.length })}</Text>
+                        <TouchableOpacity onPress={handleSelectAll}>
+                            <Text style={[styles.selectAllText, { color: colors.primary }]}>
+                                {filteredBands.every(isBandSelected) && filteredBands.length > 0 ? t('settings.deselectAll') : t('settings.selectAll')}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
 
                 {/* Scrollable content area with margin to stop above footer */}
                 <View style={{ flex: 1, marginBottom: 60, backgroundColor: 'transparent' }}>
-                    <ScrollView
-                        showsVerticalScrollIndicator={true}
-                        contentContainerStyle={styles.listContent}
-                    >
-                        {filteredBands.map((band) => {
-                            const isSelected = selectedBandBits.includes(band.bit);
-                            return (
-                                <TouchableOpacity
-                                    key={band.bit}
-                                    style={[
-                                        styles.bandItem,
-                                        { backgroundColor: isDark ? glassmorphism.innerBackground.dark : glassmorphism.innerBackground.light },
-                                        isSelected && { borderColor: colors.primary, borderWidth: 1 }
-                                    ]}
-                                    onPress={() => toggleBand(band.bit)}
-                                    activeOpacity={0.7}
-                                >
-                                    <View style={styles.bandLeft}>
-                                        <View style={[
-                                            styles.bandTag,
-                                            { backgroundColor: isDark ? colors.border : '#9CA3AF' },
-                                            isSelected && { backgroundColor: colors.primary }
-                                        ]}>
-                                            <Text style={styles.bandTagName}>{band.name}</Text>
-                                        </View>
-                                        <View>
-                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                                <Text style={[styles.freqText, { color: colors.text }]}>{band.freq}</Text>
-                                                <View style={[styles.typeTag, { borderColor: colors.textSecondary }]}>
-                                                    <Text style={[styles.typeText, { color: colors.textSecondary }]}>{band.type}</Text>
-                                                </View>
+                    {(!techs.lte && !techs.wcdma) ? (
+                        <View style={{ paddingHorizontal: 24, paddingTop: 32, alignItems: 'center' }}>
+                            <Ionicons name="information-circle-outline" size={48} color={colors.textSecondary} style={{ marginBottom: 12 }} />
+                            <Text style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
+                                {t('settings.unsupportedNetworkMode')}
+                            </Text>
+                        </View>
+                    ) : (
+                        <ScrollView
+                            showsVerticalScrollIndicator={true}
+                            contentContainerStyle={styles.listContent}
+                        >
+                            {filteredBands.map((band) => {
+                                const isSelected = isBandSelected(band);
+                                return (
+                                    <TouchableOpacity
+                                        key={`${band.tech}-${band.bit}`}
+                                        style={[
+                                            styles.bandItem,
+                                            { backgroundColor: isDark ? glassmorphism.innerBackground.dark : glassmorphism.innerBackground.light },
+                                            isSelected && { borderColor: colors.primary, borderWidth: 1 }
+                                        ]}
+                                        onPress={() => toggleBand(band)}
+                                        activeOpacity={0.7}
+                                    >
+                                        <View style={styles.bandLeft}>
+                                            <View style={[
+                                                styles.bandTag,
+                                                { backgroundColor: isDark ? colors.border : '#9CA3AF' },
+                                                isSelected && { backgroundColor: colors.primary }
+                                            ]}>
+                                                <Text style={styles.bandTagName}>{band.name}</Text>
                                             </View>
-                                            <Text style={[styles.regionText, { color: colors.textSecondary }]}>{band.region}</Text>
+                                            <View>
+                                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                                    <Text style={[styles.freqText, { color: colors.text }]}>{band.freq}</Text>
+                                                    <View style={[styles.typeTag, { borderColor: colors.textSecondary }]}>
+                                                        <Text style={[styles.typeText, { color: colors.textSecondary }]}>{band.type}</Text>
+                                                    </View>
+                                                </View>
+                                                <Text style={[styles.regionText, { color: colors.textSecondary }]}>{band.region}</Text>
+                                            </View>
                                         </View>
-                                    </View>
 
-                                    <Ionicons
-                                        name={isSelected ? "checkmark-circle" : "ellipse-outline"}
-                                        size={28}
-                                        color={isSelected ? colors.primary : colors.textSecondary}
-                                    />
-                                </TouchableOpacity>
-                            );
-                        })}
-                    </ScrollView>
+                                        <Ionicons
+                                            name={isSelected ? "checkmark-circle" : "ellipse-outline"}
+                                            size={28}
+                                            color={isSelected ? colors.primary : colors.textSecondary}
+                                        />
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </ScrollView>
+                    )}
                 </View>
 
                 {/* Footer Button - Floating with transparent glassmorphism */}
@@ -317,9 +415,9 @@ export function BandSelectionModal({
                     }]}
                 >
                     <TouchableOpacity
-                        style={[styles.applyButton, { backgroundColor: hasChanges ? colors.primary : colors.textSecondary }, isSaving && { opacity: 0.7 }]}
+                        style={[styles.applyButton, { backgroundColor: hasChanges ? colors.primary : colors.textSecondary }, (isSaving || (!techs.lte && !techs.wcdma)) && { opacity: 0.7 }]}
                         onPress={hasChanges ? handleSave : onClose}
-                        disabled={isSaving}
+                        disabled={isSaving || (!techs.lte && !techs.wcdma && hasChanges)}
                     >
                         <Text style={styles.applyButtonText}>
                             {isSaving ? t('common.saving') || 'Saving...' : hasChanges ? t('settings.applyConfiguration') : t('common.cancel')}
@@ -491,29 +589,45 @@ const styles = StyleSheet.create({
     },
 });
 
-export function getSelectedBandsDisplay(lteBandHex: string): string[] {
+function decodeLteBandNames(lteBandHex: string): string[] {
     try {
-        // If the hex pattern indicates all bands (7F...F or similar), return "All"
         const normalizedHex = lteBandHex.toUpperCase();
         if (normalizedHex === '7FFFFFFFFFFFFFFF' || normalizedHex === 'FFFFFFFFFFFFFFFF') {
             return ['All'];
         }
-
-        const lteBandValue = BigInt('0x' + lteBandHex);
-        const activeBands: string[] = [];
+        const value = BigInt('0x' + lteBandHex);
+        const names: string[] = [];
         for (const band of LTE_BANDS) {
-            if ((lteBandValue >> BigInt(band.bit)) & BigInt(1)) {
-                activeBands.push(band.name);
-            }
+            if ((value >> BigInt(band.bit)) & 1n) names.push(band.name);
         }
-
-        // If most bands are selected (25+), consider it "All"
-        if (activeBands.length >= 25) {
-            return ['All'];
-        }
-
-        return activeBands.length > 0 ? activeBands : ['All'];
+        if (names.length >= 25) return ['All'];
+        return names.length > 0 ? names : ['All'];
     } catch {
         return ['All'];
     }
+}
+
+function decodeWcdmaBandNames(networkBandHex: string): string[] {
+    try {
+        const value = BigInt('0x' + networkBandHex);
+        const names: string[] = [];
+        for (const band of WCDMA_BANDS) {
+            if ((value >> BigInt(band.bit)) & 1n) names.push(band.name);
+        }
+        return names;
+    } catch {
+        return [];
+    }
+}
+
+export function getSelectedBandsDisplay(settings: BandSettings): string[] {
+    const techs = getApplicableTechs(settings.networkMode);
+
+    // 3G-only modes show WCDMA bands; LTE-applicable modes show LTE bands.
+    if (techs.wcdma && !techs.lte) {
+        const wcdma = decodeWcdmaBandNames(settings.networkBand);
+        return wcdma.length > 0 ? wcdma : ['All'];
+    }
+
+    return decodeLteBandNames(settings.lteBand);
 }

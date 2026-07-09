@@ -8,7 +8,8 @@ import { useDebugStore } from '@/stores/debug.store';
 import { ModemService } from '@/services/modem.service';
 import { SMSService } from '@/services/sms.service';
 import { WiFiService } from '@/services/wifi.service';
-import { getSelectedBandsDisplay, ThemedAlertHelper } from '@/components';
+import { ThemedAlertHelper } from '@/components';
+import { useSelectedBands } from './useSelectedBands';
 import {
     checkDailyUsageNotification,
     checkMonthlyUsageNotification,
@@ -80,6 +81,7 @@ export function useModemData({ t, durationUnits }: UseModemDataOptions): UseMode
         setWanInfo,
         setMobileDataStatus,
         setMonthlySettings,
+        setBandSettings,
         loadFromCache,
     } = useModemStore();
 
@@ -88,7 +90,7 @@ export function useModemData({ t, durationUnits }: UseModemDataOptions): UseMode
     const [pullProgress, setPullProgress] = useState(0);
     const [reloginAttempts, setReloginAttempts] = useState(0);
     const [showReloginWebView, setShowReloginWebView] = useState(false);
-    const [selectedBands, setSelectedBands] = useState<string[]>([]);
+    const selectedBands = useSelectedBands();
     const [lastClearedDate, setLastClearedDate] = useState<string | null>(null);
     const [previousTotalTraffic, setPreviousTotalTraffic] = useState<number>(0);
     const [isClearingHistory, setIsClearingHistory] = useState(false);
@@ -316,10 +318,7 @@ export function useModemData({ t, durationUnits }: UseModemDataOptions): UseMode
     const loadBandsInternal = async (service: ModemService) => {
         try {
             const bands = await service.getBandSettings();
-            if (bands && bands.lteBand) {
-                const bandNames = getSelectedBandsDisplay(bands.lteBand);
-                setSelectedBands(bandNames.length > 0 ? bandNames : [t('common.all')]);
-            }
+            if (bands) setBandSettings(bands);
         } catch (error) {
             console.error('Error loading bands:', error);
         }

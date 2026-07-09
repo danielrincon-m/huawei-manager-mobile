@@ -495,6 +495,8 @@
     "allBands": "All Bands",
     "tddOnly": "TDD Only",
     "fddOnly": "FDD Only",
+    "wcdmaOnly": "3G",
+    "unsupportedNetworkMode": "Current network mode does not support LTE or 3G band selection. Change network mode to edit bands.",
     "bandsFound": "{{count}} BANDS FOUND",
     "deselectAll": "Deselect All",
     "selectAll": "Select All"

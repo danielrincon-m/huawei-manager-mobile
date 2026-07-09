@@ -39,54 +39,53 @@ export function AnimatedSplashScreen({ onFinish, isLoading = true }: AnimatedSpl
     const dot3Opacity = useRef(new Animated.Value(0.3)).current;
 
     useEffect(() => {
-        Animated.sequence([
-            Animated.parallel([
-                Animated.timing(logoOpacity, {
-                    toValue: 1,
-                    duration: 500,
-                    useNativeDriver: true,
-                    easing: Easing.out(Easing.cubic),
-                }),
-                Animated.spring(logoScale, {
-                    toValue: 1,
-                    tension: 40,
-                    friction: 6,
-                    useNativeDriver: true,
-                }),
-                Animated.timing(logoRotate, {
-                    toValue: 1,
-                    duration: 800,
-                    useNativeDriver: true,
-                    easing: Easing.out(Easing.back(1.5)),
-                }),
-                Animated.timing(ringOpacity, {
-                    toValue: 1,
-                    duration: 600,
-                    useNativeDriver: true,
-                }),
-                Animated.spring(ringScale, {
-                    toValue: 1,
-                    tension: 30,
-                    friction: 8,
-                    useNativeDriver: true,
-                }),
-            ]),
-            Animated.parallel([
-                Animated.timing(textOpacity, {
-                    toValue: 1,
-                    duration: 400,
-                    useNativeDriver: true,
-                }),
-                Animated.spring(textTranslateY, {
-                    toValue: 0,
-                    tension: 50,
-                    friction: 8,
-                    useNativeDriver: true,
-                }),
-            ]),
+        Animated.parallel([
+            Animated.timing(logoOpacity, {
+                toValue: 1,
+                duration: 450,
+                useNativeDriver: true,
+                easing: Easing.out(Easing.cubic),
+            }),
+            Animated.spring(logoScale, {
+                toValue: 1,
+                tension: 45,
+                friction: 6,
+                useNativeDriver: true,
+            }),
+            Animated.timing(logoRotate, {
+                toValue: 1,
+                duration: 700,
+                useNativeDriver: true,
+                easing: Easing.out(Easing.back(1.5)),
+            }),
+            Animated.timing(ringOpacity, {
+                toValue: 1,
+                duration: 550,
+                useNativeDriver: true,
+            }),
+            Animated.spring(ringScale, {
+                toValue: 1,
+                tension: 35,
+                friction: 8,
+                useNativeDriver: true,
+            }),
+            Animated.timing(textOpacity, {
+                toValue: 1,
+                duration: 250,
+                delay: 150,
+                useNativeDriver: true,
+            }),
+            Animated.spring(textTranslateY, {
+                toValue: 0,
+                tension: 90,
+                friction: 8,
+                delay: 150,
+                useNativeDriver: true,
+            }),
             Animated.timing(dotsOpacity, {
                 toValue: 1,
-                duration: 300,
+                duration: 250,
+                delay: 500,
                 useNativeDriver: true,
             }),
         ]).start();
@@ -247,6 +246,10 @@ export function AnimatedSplashScreen({ onFinish, isLoading = true }: AnimatedSpl
                 )}
 
                 <Animated.View style={[styles.bottomBranding, { opacity: textOpacity }]}>
+                    <View style={styles.forkBadge}>
+                        <MaterialIcons name="call-split" size={12} color="#f59e0b" />
+                        <Text style={styles.forkBadgeText}>Daniel&apos;s Fork</Text>
+                    </View>
                     <Text style={[styles.versionText, { color: subtitleColor }]}>v{Constants.expoConfig?.version}</Text>
                 </Animated.View>
             </LinearGradient>
@@ -354,6 +357,24 @@ const styles = StyleSheet.create({
     versionText: {
         fontSize: 12,
         color: 'rgba(255, 255, 255, 0.3)',
+    },
+    forkBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+        backgroundColor: 'rgba(245, 158, 11, 0.15)',
+        borderWidth: 1,
+        borderColor: 'rgba(245, 158, 11, 0.5)',
+        marginBottom: 8,
+    },
+    forkBadgeText: {
+        fontSize: 11,
+        color: '#f59e0b',
+        fontWeight: '700',
+        letterSpacing: 0.5,
+        marginLeft: 4,
     },
 });
 
