@@ -183,7 +183,7 @@ export default function LoginScreen() {
     const emailSubject = `[Huawei Manager] Login Issue - ${deviceString}`;
     const githubTitle = encodeURIComponent(`Login Issue - ${deviceString}`);
     const githubBody = encodeURIComponent(reportTemplate);
-    const githubUrl = `https://github.com/alrescha79-cmd/huawei-manager-mobile/issues/new?title=${githubTitle}&body=${githubBody}`;
+    const githubUrl = `https://github.com/danielrincon-m/huawei-manager-mobile/issues/new?title=${githubTitle}&body=${githubBody}`;
 
     ThemedAlertHelper.alert(
       t('login.reportIssue'),

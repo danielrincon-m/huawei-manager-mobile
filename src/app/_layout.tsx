@@ -114,7 +114,7 @@ export default function RootLayout() {
     const checkForUpdates = async () => {
         try {
             const response = await fetch(
-                'https://api.github.com/repos/alrescha79-cmd/huawei-manager-mobile/releases/latest'
+                'https://api.github.com/repos/danielrincon-m/huawei-manager-mobile/releases/latest'
             );
 
             if (!response.ok) return;
@@ -124,7 +124,7 @@ export default function RootLayout() {
             const currentVersion = Constants.expoConfig?.version || '1.0.0';
 
             if (compareVersions(latestVersion, currentVersion) > 0) {
-                const downloadUrl = data.html_url || 'https://github.com/alrescha79-cmd/huawei-manager-mobile/releases';
+                const downloadUrl = data.html_url || 'https://github.com/danielrincon-m/huawei-manager-mobile/releases';
 
                 ThemedAlertHelper.alert(
                     t('settings.updateAvailable') + ` v${latestVersion}`,
@@ -144,7 +144,7 @@ export default function RootLayout() {
     };
 
     const STAR_ALERT_VERSION_KEY = 'star_alert_shown_version';
-    const GITHUB_REPO_URL = 'https://github.com/alrescha79-cmd/huawei-manager-mobile';
+    const GITHUB_REPO_URL = 'https://github.com/danielrincon-m/huawei-manager-mobile';
 
     const checkAndShowStarRequest = async () => {
         try {
